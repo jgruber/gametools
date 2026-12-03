@@ -142,8 +142,12 @@
       useBtn.className = 'primary small';
       useBtn.textContent = 'Use';
       useBtn.addEventListener('click', () => {
-        const have = storedPass(r.code);
-        if (!have && !promptAndStorePassphrase(r.code)) return;
+        // Only prompt when the server says the room actually has one, so
+        // an open room (no passphrase) doesn't nag the user for nothing.
+        if (r.hasPassphrase) {
+          const have = storedPass(r.code);
+          if (!have && !promptAndStorePassphrase(r.code)) return;
+        }
         setActiveRoom(r.code);
       });
       li.appendChild(main);
@@ -163,11 +167,9 @@
     }
   }
 
-  // init — seed the default BUZZ passphrase so first-time users with a fresh
-  // browser can click Host / Display / Player and land straight in the room.
-  if (!storedPass(DEFAULT_ROOM)) {
-    try { localStorage.setItem(PASS_KEY(DEFAULT_ROOM), 'buzz'); } catch (_) {}
-  }
+  // The default BUZZ room is unprotected (no passphrase), so we deliberately
+  // DO NOT seed a passphrase into localStorage — doing so would leave the
+  // 🔒 badge in the room list showing on a room that any visitor can enter.
   setActiveRoom(currentRoom(), { reflectInUrl: !!urlRoom() });
   loadRooms();
 })();
