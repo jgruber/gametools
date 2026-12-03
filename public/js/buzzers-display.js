@@ -29,7 +29,12 @@
   const socket = io({ transports: ['websocket', 'polling'] });
   socket.emit('join', { code, role: 'display', passphrase: pp }, (ack) => {
     if (!ack || !ack.ok) {
-      document.body.innerHTML = `<main class="page"><h1>Could not join</h1><p>${(ack && ack.error) || 'unknown'}</p></main>`;
+      const err = ack && ack.error;
+      if (err === 'passphrase_required') {
+        BuzzerLock.show(code, pp ? 'Wrong passphrase. Try again.' : null);
+        return;
+      }
+      document.body.innerHTML = `<main class="page"><h1>Could not join</h1><p>${err || 'unknown'}</p><p><a href="/buzzers/">Back</a></p></main>`;
       return;
     }
     renderState(ack.state);

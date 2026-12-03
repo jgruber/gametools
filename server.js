@@ -71,19 +71,6 @@ app.post('/api/buzzer-rooms', (req, res) => {
   res.json({ ok: true, code });
 });
 
-// Non-destructive passphrase check so the landing page can gate access
-// to the role buttons without opening a Socket.IO session.
-app.post('/api/buzzer-rooms/:code/verify', (req, res) => {
-  const code = sanitizeCode(req.params.code);
-  const supplied = String((req.body && req.body.passphrase) || '');
-  const room = buzzer.rooms.get(code);
-  if (!room) return res.status(404).json({ ok: false, error: 'room_not_found' });
-  if (room.passphrase && room.passphrase !== supplied) {
-    return res.status(401).json({ ok: false, error: 'passphrase_required' });
-  }
-  res.json({ ok: true, hasPassphrase: !!room.passphrase });
-});
-
 app.delete('/api/buzzer-rooms/:code', (req, res) => {
   const code = sanitizeCode(req.params.code);
   const passphrase = String((req.body && req.body.passphrase) || req.headers['x-passphrase'] || '');

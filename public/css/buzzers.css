@@ -31,29 +31,55 @@
 }
 .landing .role-card:hover { transform: translateY(-2px); filter: brightness(1.1); }
 .landing .role-card p { color: var(--dim); margin: 6px 0 0; font-size: 0.9rem; }
-.landing .role-card.disabled {
-  pointer-events: none;
-  cursor: not-allowed;
-  opacity: 0.45;
-  filter: grayscale(0.4);
-  position: relative;
-}
-.landing .role-card.disabled::after {
-  content: "🔒";
-  position: absolute;
-  top: 8px; right: 10px;
-  font-size: 0.9rem;
-  opacity: 0.8;
-}
-.role-gate-notice {
-  margin: 12px 0 6px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--warn, #c47a1b) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warn, #c47a1b) 55%, transparent);
-  border-radius: 10px;
+
+/* In-page lock overlay (buzzers-lock.js) — shown on a role page when the
+   server rejects the join for a bad or missing passphrase. */
+.buzzer-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(135deg, #1a1f36 0%, #273257 50%, #1a1f36 100%);
   color: var(--text);
-  font-size: 0.9rem;
 }
+.buzzer-lock-card {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 28px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+.buzzer-lock-card h2 { margin: 0 0 6px; }
+.buzzer-lock-card .code-chip { display: inline-block; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,0.1); font-family: ui-monospace, monospace; }
+.buzzer-lock-card .msg { margin: 10px 0 18px; opacity: 0.85; font-size: 0.95rem; }
+.buzzer-lock-card .msg.error { color: #ffb4b0; }
+.buzzer-lock-card .form { display: flex; flex-direction: column; gap: 10px; }
+.buzzer-lock-card input {
+  padding: 10px 12px;
+  font-size: 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+.buzzer-lock-card input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.buzzer-lock-card button {
+  padding: 12px 16px;
+  font-size: 1rem;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+}
+.buzzer-lock-card button.primary { background: var(--accent); color: #211a04; }
+.buzzer-lock-card .back { margin-top: 14px; }
+.buzzer-lock-card .back a { color: var(--accent); }
 .landing .role-icon {
   width: 56px; height: 56px;
   display: flex; align-items: center; justify-content: center;

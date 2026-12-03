@@ -35,7 +35,17 @@
   const socket = io({ transports: ['websocket', 'polling'] });
   socket.emit('join', { code, role: 'host', passphrase: pp }, (ack) => {
     if (!ack || !ack.ok) {
-      alert('Could not join: ' + ((ack && ack.error) || 'unknown'));
+      const err = ack && ack.error;
+      if (err === 'passphrase_required') {
+        BuzzerLock.show(code, pp ? 'Wrong passphrase. Try again.' : null);
+        return;
+      }
+      if (err === 'room_not_found') {
+        alert('Room "' + code + '" does not exist. Create it from the picker.');
+        window.location.href = '/buzzers/';
+        return;
+      }
+      alert('Could not join: ' + (err || 'unknown'));
       window.location.href = '/buzzers/';
       return;
     }
