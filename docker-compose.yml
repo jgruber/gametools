@@ -9,6 +9,9 @@ services:
     environment:
       HOST: "0.0.0.0"
       PORT: "3000"
-      # Passphrase required to join the default BUZZ room. Leave empty
-      # for an open room; set a value to make BUZZ protected at boot.
-      BUZZER_DEFAULT_PASSPHRASE: ""
+      # Passphrase required to join the default BUZZ room. Comes from
+      # the external env (shell export, .env file, or the Portainer
+      # stack's Environment variables tab); unset → 'buzz'. Use the
+      # single-dash form so setting it to an explicit empty string in
+      # Portainer turns the default room into an open one.
+      BUZZER_DEFAULT_PASSPHRASE: "${BUZZER_DEFAULT_PASSPHRASE-buzz}"
