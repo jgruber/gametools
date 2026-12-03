@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Timer &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/timer.css" />
+</head>
+<body>
+  <script src="/js/topbar.js"></script>
+  <main class="page">
+    <h1>Timer</h1>
+
+    <section class="panel">
+      <div class="controls">
+        <label>Minutes
+          <input id="minutes" type="number" min="0" max="180" step="1" value="1" />
+        </label>
+        <label>Seconds
+          <input id="seconds" type="number" min="0" max="59" step="1" value="0" />
+        </label>
+        <div class="presets" role="group" aria-label="Presets">
+          <button type="button" class="ghost preset" data-seconds="30">30s</button>
+          <button type="button" class="ghost preset" data-seconds="60">1m</button>
+          <button type="button" class="ghost preset" data-seconds="120">2m</button>
+          <button type="button" class="ghost preset" data-seconds="300">5m</button>
+          <button type="button" class="ghost preset" data-seconds="600">10m</button>
+        </div>
+      </div>
+      <div class="controls" style="margin-top: 10px">
+        <label class="checkbox"><input id="soundTick" type="checkbox" checked /> Tick each second</label>
+        <label class="checkbox"><input id="soundWarn" type="checkbox" checked /> Warning beeps in last 5s</label>
+        <label class="checkbox"><input id="soundBell" type="checkbox" checked /> Bell at zero</label>
+      </div>
+    </section>
+
+    <section class="panel timer-stage">
+      <div class="sand-timer" aria-hidden="true">
+        <svg class="hourglass-svg" viewBox="0 0 180 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <clipPath id="clipTopBulb">
+              <path d="M 32 22 L 148 22 C 142 60 118 102 95 136 L 85 136 C 62 102 38 60 32 22 Z" />
+            </clipPath>
+            <clipPath id="clipBottomBulb">
+              <path d="M 95 144 C 118 178 142 220 148 258 L 32 258 C 38 220 62 178 85 144 Z" />
+            </clipPath>
+            <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#b07446"/>
+              <stop offset="0.45" stop-color="#8a5027"/>
+              <stop offset="1" stop-color="#4f2d12"/>
+            </linearGradient>
+            <linearGradient id="rodGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#5c3517"/>
+              <stop offset="0.5" stop-color="#8a5027"/>
+              <stop offset="1" stop-color="#4f2d12"/>
+            </linearGradient>
+            <linearGradient id="sandGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffe9a8"/>
+              <stop offset="0.35" stop-color="#f0b429"/>
+              <stop offset="1" stop-color="#8f601c"/>
+            </linearGradient>
+            <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="rgba(200,230,255,0.22)"/>
+              <stop offset="0.4" stop-color="rgba(200,230,255,0.06)"/>
+              <stop offset="1" stop-color="rgba(200,230,255,0.02)"/>
+            </linearGradient>
+            <radialGradient id="capShine" cx="0.5" cy="0.35" r="0.6">
+              <stop offset="0" stop-color="rgba(255,220,180,0.35)"/>
+              <stop offset="1" stop-color="rgba(255,220,180,0)"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Side rods (back layer so caps overlap their ends) -->
+          <rect x="11" y="14" width="12" height="252" rx="4" fill="url(#rodGrad)" stroke="#2c1708" stroke-width="1"/>
+          <rect x="157" y="14" width="12" height="252" rx="4" fill="url(#rodGrad)" stroke="#2c1708" stroke-width="1"/>
+          <!-- Rod highlights -->
+          <rect x="13" y="16" width="2" height="248" rx="1" fill="rgba(255,220,180,0.3)"/>
+          <rect x="159" y="16" width="2" height="248" rx="1" fill="rgba(255,220,180,0.3)"/>
+
+          <!-- Top cap -->
+          <rect x="0" y="0" width="180" height="24" rx="5" fill="url(#woodGrad)" stroke="#2c1708" stroke-width="1.5"/>
+          <rect x="6" y="4" width="168" height="16" rx="3" fill="url(#capShine)"/>
+          <rect x="4" y="6" width="172" height="1" fill="rgba(255,220,180,0.4)"/>
+          <rect x="4" y="18" width="172" height="1" fill="rgba(0,0,0,0.3)"/>
+          <!-- Top rivets -->
+          <circle cx="10" cy="12" r="2" fill="#2c1708" stroke="#d4a574" stroke-width="0.4"/>
+          <circle cx="170" cy="12" r="2" fill="#2c1708" stroke="#d4a574" stroke-width="0.4"/>
+
+          <!-- Bottom cap -->
+          <rect x="0" y="256" width="180" height="24" rx="5" fill="url(#woodGrad)" stroke="#2c1708" stroke-width="1.5"/>
+          <rect x="6" y="260" width="168" height="16" rx="3" fill="url(#capShine)"/>
+          <rect x="4" y="262" width="172" height="1" fill="rgba(255,220,180,0.4)"/>
+          <rect x="4" y="274" width="172" height="1" fill="rgba(0,0,0,0.3)"/>
+          <!-- Bottom rivets -->
+          <circle cx="10" cy="268" r="2" fill="#2c1708" stroke="#d4a574" stroke-width="0.4"/>
+          <circle cx="170" cy="268" r="2" fill="#2c1708" stroke="#d4a574" stroke-width="0.4"/>
+
+          <!-- Glass bulbs: fill + outline. Drawn now so sand renders on top. -->
+          <path d="M 32 22 L 148 22 C 142 60 118 102 95 136 L 85 136 C 62 102 38 60 32 22 Z"
+                fill="url(#glassGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.4"/>
+          <path d="M 95 144 C 118 178 142 220 148 258 L 32 258 C 38 220 62 178 85 144 Z"
+                fill="url(#glassGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.4"/>
+
+          <!-- Neck collar (short cylinder look between the bulbs) -->
+          <rect x="83" y="135" width="14" height="10" fill="url(#rodGrad)" stroke="#2c1708" stroke-width="0.8" rx="1"/>
+
+          <!-- Top sand (clipped to top bulb) -->
+          <g clip-path="url(#clipTopBulb)">
+            <polygon id="topSand" points="22,22 158,22 158,140 22,140" fill="url(#sandGrad)"/>
+            <!-- Subtle grain texture on top sand -->
+            <path id="topSandRim" d="" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="0.8"/>
+          </g>
+
+          <!-- Falling sand stream -->
+          <rect id="sandStream" x="88.5" y="145" width="3" height="0" fill="url(#sandGrad)" opacity="0"/>
+
+          <!-- Bottom sand pile (clipped to bottom bulb) -->
+          <g clip-path="url(#clipBottomBulb)">
+            <polygon id="bottomSand" points="90,258 90,258 90,258" fill="url(#sandGrad)"/>
+            <path id="bottomSandRim" d="" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="0.8"/>
+          </g>
+
+          <!-- Glass left-side highlight on top of everything -->
+          <path d="M 36 26 C 42 60 62 95 80 130"
+                fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M 36 254 C 42 220 62 185 80 150"
+                fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="timer-right">
+        <div id="display" class="display" aria-live="polite">01:00</div>
+        <div class="buttons">
+          <button id="startBtn" class="primary big" type="button">Start</button>
+          <button id="pauseBtn" class="big" type="button" disabled>Pause</button>
+          <button id="resetBtn" class="ghost" type="button">Reset</button>
+          <button id="fullscreenBtn" class="ghost" type="button" title="Fullscreen">&#9974;</button>
+        </div>
+        <p id="status" class="hint">Ready.</p>
+      </div>
+    </section>
+  </main>
+  <script src="/js/sound.js"></script>
+  <script src="/js/timer.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+.reel {
+  position: relative;
+  height: 96px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 12px;
+}
+.reel::before, .reel::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; width: 60px;
+  pointer-events: none;
+  z-index: 2;
+}
+.reel::before { left: 0; background: linear-gradient(90deg, rgba(0,0,0,0.6), transparent); }
+.reel::after  { right: 0; background: linear-gradient(270deg, rgba(0,0,0,0.6), transparent); }
+.reel-item {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 700;
+  color: var(--accent);
+  word-break: break-word;
+}
+.reel-item.placeholder { color: var(--dim); font-weight: 400; }
+.reel.spinning .reel-item { animation: reelBlur 0.08s linear infinite; }
+@keyframes reelBlur {
+  0%   { opacity: 0.6; transform: translateY(-8px); }
+  50%  { opacity: 1;   transform: translateY(0); }
+  100% { opacity: 0.6; transform: translateY(8px); }
+}
+.reel.settled .reel-item { animation: reelSettle 0.35s ease-out; }
+@keyframes reelSettle {
+  0%   { transform: scale(0.8); color: #fff; }
+  60%  { transform: scale(1.15); color: #fff; }
+  100% { transform: scale(1); color: var(--accent); }
+}
+
+.picks { list-style: decimal inside; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.picks li {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 1rem;
+}
+.picks li.empty { list-style: none; color: var(--dim); font-style: italic; text-align: center; }

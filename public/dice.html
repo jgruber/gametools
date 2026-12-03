@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dice &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/dice.css" />
+</head>
+<body>
+  <script src="/js/topbar.js"></script>
+  <main class="page">
+    <h1>Dice</h1>
+
+    <section class="panel">
+      <div class="controls">
+        <label>
+          How many
+          <input id="count" type="number" min="1" max="20" step="1" value="2" />
+        </label>
+        <label>
+          Sides
+          <select id="sides">
+            <option value="4">d4</option>
+            <option value="6" selected>d6</option>
+            <option value="8">d8</option>
+            <option value="10">d10</option>
+            <option value="12">d12</option>
+            <option value="20">d20</option>
+            <option value="100">d100</option>
+          </select>
+        </label>
+        <label id="colorLabel">
+          Color
+          <select id="color">
+            <option value="red" selected>Red</option>
+            <option value="green">Green</option>
+            <option value="yellow">Yellow</option>
+            <option value="blue">Blue</option>
+            <option value="white">White</option>
+          </select>
+        </label>
+        <button id="rollBtn" class="primary big" type="button">Roll</button>
+        <button id="clearBtn" class="ghost" type="button">Clear</button>
+      </div>
+      <p class="hint">Tip: tap <kbd>Space</kbd> or <kbd>Enter</kbd> to roll again.</p>
+    </section>
+
+    <section class="panel">
+      <div id="dice" class="dice-tray" aria-live="polite"></div>
+      <div class="summary">
+        <div class="stat"><span class="label">Sum</span><span id="sum" class="value">&mdash;</span></div>
+        <div class="stat"><span class="label">Highest</span><span id="hi" class="value">&mdash;</span></div>
+        <div class="stat"><span class="label">Lowest</span><span id="lo" class="value">&mdash;</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>History</h2>
+      <ul id="history" class="history"></ul>
+    </section>
+  </main>
+  <script src="/js/dice.js"></script>
+</body>
+</html>

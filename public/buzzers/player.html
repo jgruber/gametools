@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>Buzz! &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/buzzers.css" />
+</head>
+<body class="player-body">
+  <main class="player-page">
+    <header class="player-head">
+      <span class="room-chip">Room <strong id="roomCode">…</strong></span>
+      <span class="phase-chip" id="phase">…</span>
+      <button id="menuBtn" class="player-menu-btn" aria-label="Settings" hidden>&#9881;</button>
+    </header>
+
+    <section id="joinPanel" class="player-join-panel">
+      <h1>Pick a name &amp; colour</h1>
+      <label class="field">Name
+        <input id="nameInput" type="text" maxlength="24" autocomplete="off" />
+      </label>
+      <div class="color-grid" id="colorGrid"></div>
+      <button id="joinPlayerBtn" class="primary big full">Join</button>
+      <p id="joinErr" class="error" hidden></p>
+    </section>
+
+    <section id="buzzPanel" class="player-buzz-panel" hidden>
+      <button id="buzzBtn" class="buzz-btn" aria-label="BUZZ"><span>BUZZ</span></button>
+      <p id="meTag" class="me-tag" aria-live="polite"></p>
+    </section>
+
+    <div id="menuSheet" class="menu-sheet" hidden>
+      <button id="changeMeBtn" class="ghost full">Change name / colour</button>
+      <button id="leaveBtn" class="ghost full">Leave room</button>
+      <button id="closeMenuBtn" class="primary full">Close</button>
+    </div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/buzzers-player.js"></script>
+</body>
+</html>

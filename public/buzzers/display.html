@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Buzzer display &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/buzzers.css" />
+</head>
+<body class="display-body">
+  <main id="stage" class="display-stage phase-idle">
+    <div class="display-top">
+      <span class="room-chip">Room <strong id="roomCode">…</strong></span>
+      <span class="phase-chip" id="phase">idle</span>
+    </div>
+
+    <div class="display-main">
+      <div id="idleBlock" class="display-block">
+        <h1>Ready?</h1>
+        <p>Host will arm the buzzers.</p>
+      </div>
+      <div id="armedBlock" class="display-block" hidden>
+        <h1>GO!</h1>
+        <p>First to buzz wins.</p>
+      </div>
+      <div id="lockedBlock" class="display-block" hidden>
+        <p class="who-prefix">BUZZED FIRST</p>
+        <h1 id="buzzerName">&mdash;</h1>
+        <p id="buzzerTime" class="dim"></p>
+      </div>
+    </div>
+
+    <div class="display-bottom">
+      <div class="join-help">
+        <img id="qrImg" alt="Join QR" class="small-qr" />
+        <div>
+          <p class="dim"><strong>Scan to join</strong></p>
+          <p class="dim">Passphrase: <code id="roomPass"></code></p>
+        </div>
+      </div>
+      <ol id="buzzOrder" class="display-buzz-order"></ol>
+    </div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/buzzers-display.js"></script>
+</body>
+</html>

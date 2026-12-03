@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Random Picker &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/picker.css" />
+</head>
+<body>
+  <script src="/js/topbar.js"></script>
+  <main class="page">
+    <h1>Random picker</h1>
+
+    <section class="panel">
+      <label for="items" class="dim field">Candidates (one per line, or comma&#8209;separated)</label>
+      <textarea id="items" placeholder="Alice&#10;Bob&#10;Carol&#10;Dave"></textarea>
+      <div class="controls" style="margin-top: 10px">
+        <label>Pick how many
+          <input id="n" type="number" min="1" max="100" step="1" value="1" />
+        </label>
+        <label class="checkbox"><input id="replace" type="checkbox" /> With replacement</label>
+        <button id="pickBtn" class="primary big" type="button">Pick</button>
+        <button id="shuffleBtn" class="ghost" type="button">Shuffle all</button>
+        <button id="clearBtn" class="ghost" type="button">Clear results</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div id="reel" class="reel" aria-live="polite"><span class="reel-item placeholder">&mdash;</span></div>
+      <h2 style="margin-top: 14px">Picks</h2>
+      <ol id="picks" class="picks"></ol>
+    </section>
+  </main>
+  <script src="/js/sound.js"></script>
+  <script src="/js/picker.js"></script>
+</body>
+</html>

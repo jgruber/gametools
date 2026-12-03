@@ -1,0 +1,16 @@
+{
+  "name": "gametools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Common game-play tools: dice, timers, coin flip, pickers, team randomizer (and later, room-based buzzers).",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Team Randomizer &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/teams.css" />
+</head>
+<body>
+  <script src="/js/topbar.js"></script>
+  <main class="page">
+    <h1>Team randomizer</h1>
+
+    <section class="panel">
+      <label for="roster" class="dim field">Roster (one name per line, or comma&#8209;separated)</label>
+      <textarea id="roster" placeholder="Alice&#10;Bob&#10;Carol&#10;Dave&#10;Eve&#10;Frank"></textarea>
+      <div class="controls" style="margin-top: 10px">
+        <label>Split by
+          <select id="mode">
+            <option value="count" selected>Number of teams</option>
+            <option value="size">People per team</option>
+          </select>
+        </label>
+        <label><span id="paramLabel">Teams</span>
+          <input id="param" type="number" min="1" max="50" step="1" value="2" />
+        </label>
+        <button id="splitBtn" class="primary big" type="button">Split</button>
+        <button id="renameBtn" class="ghost" type="button">Rename teams&hellip;</button>
+        <button id="clearBtn" class="ghost" type="button">Clear</button>
+      </div>
+      <p class="hint">Balanced splits: the first few teams may have one extra member if the roster doesn&rsquo;t divide evenly.</p>
+    </section>
+
+    <section id="teamsOut" class="teams-grid"></section>
+  </main>
+  <script src="/js/sound.js"></script>
+  <script src="/js/teams.js"></script>
+</body>
+</html>

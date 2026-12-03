@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Buzzer host &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/buzzers.css" />
+</head>
+<body>
+  <script src="/js/topbar.js"></script>
+  <main class="page">
+    <h1>Buzzer host &mdash; <span id="roomCode" class="dim">…</span></h1>
+
+    <section class="panel host-controls">
+      <div class="controls">
+        <button id="armBtn" class="primary big">Arm</button>
+        <button id="resetBtn" class="ghost big">Reset</button>
+        <button id="wrongBtn" class="ghost big">Mark wrong &amp; next</button>
+      </div>
+      <p id="phase" class="phase-tag">idle</p>
+      <p id="message" class="hint" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-top: 0">Current buzzer</h2>
+      <div id="currentBuzz" class="current-buzz empty">Nobody has buzzed.</div>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-top: 0">Buzz order</h2>
+      <ol id="buzzOrder" class="buzz-order"><li class="empty">None yet.</li></ol>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-top: 0">Players (<span id="playerCount">0</span>)</h2>
+      <ul id="players" class="player-list"><li class="empty">Nobody has joined.</li></ul>
+      <div class="controls" style="margin-top: 10px">
+        <button id="clearRosterBtn" class="ghost">Clear roster</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin-top: 0">Share</h2>
+      <div class="share-row">
+        <div class="share-qr">
+          <img id="qrImg" alt="Join QR" />
+          <p class="dim"><code id="joinUrl"></code></p>
+        </div>
+        <div class="share-info">
+          <p>Scan to join as a player. The passphrase is <code id="roomPass"></code>.</p>
+          <label class="field">Change passphrase
+            <input id="newPass" type="text" maxlength="64" placeholder="New passphrase" />
+          </label>
+          <button id="setPassBtn" class="ghost">Update passphrase</button>
+          <p id="passMsg" class="hint"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/js/buzzers-host.js"></script>
+</body>
+</html>

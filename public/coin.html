@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Coin Flip &mdash; Game Tools</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/coin.css" />
+</head>
+<body>
+  <script src="/js/topbar.js"></script>
+  <main class="page">
+    <h1>Coin flip</h1>
+
+    <section class="panel">
+      <div class="controls">
+        <label>Coin
+          <select id="coinSelect">
+            <option value="custom" selected>Custom text&hellip;</option>
+            <option value="quarter">US Quarter (25&cent;)</option>
+            <option value="euro">1 Euro</option>
+            <option value="peso">1 Mexican Peso</option>
+            <option value="rupee">1 Indian Rupee</option>
+            <option value="yuan">1 Chinese Yuan</option>
+            <option value="ruble">1 Russian Ruble</option>
+            <option value="real">1 Brazilian Real</option>
+          </select>
+        </label>
+      </div>
+      <div id="customFaces" class="controls" style="margin-top: 10px">
+        <label>Face A
+          <input id="faceA" type="text" maxlength="12" value="Heads" />
+        </label>
+        <label>Face B
+          <input id="faceB" type="text" maxlength="12" value="Tails" />
+        </label>
+      </div>
+      <p class="hint">Custom text lets you set any two faces &mdash; team names, yes/no, go/stop, emoji. Pick a world coin to flip a real&#8209;coin design.</p>
+    </section>
+
+    <section class="panel coin-stage">
+      <div class="coin-scene">
+        <div id="coin" class="coin">
+          <div class="face front"><span id="faceAText">Heads</span></div>
+          <div class="face back"><span id="faceBText">Tails</span></div>
+          <div class="edge"></div>
+        </div>
+      </div>
+      <div class="coin-controls">
+        <div id="result" class="result" aria-live="polite">Ready.</div>
+        <button id="flipBtn" class="primary big" type="button">Flip</button>
+        <p class="hint">Tap the coin or press <kbd>Space</kbd>.</p>
+        <div class="score">
+          <div class="stat"><span class="label" id="labelA">Heads</span><span id="countA" class="value">0</span></div>
+          <div class="stat"><span class="label" id="labelB">Tails</span><span id="countB" class="value">0</span></div>
+          <button id="resetScore" class="ghost" type="button">Reset tally</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/js/sound.js"></script>
+  <script src="/js/coin.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(window.location.search);
+  const code = (params.get('code') || 'BUZZ').toUpperCase();
+  const pp = params.get('pp') || '';
+
+  $('roomCode').textContent = code;
+  const joinUrl = `${window.location.origin}/buzzers/player.html?code=${encodeURIComponent(code)}&pp=${encodeURIComponent(pp)}`;
+  $('joinUrl').textContent = joinUrl;
+  $('qrImg').src = `/qr?data=${encodeURIComponent(joinUrl)}`;
+  $('roomPass').textContent = pp || '—';
+
+  const socket = io({ transports: ['websocket', 'polling'] });
+  socket.emit('join', { code, role: 'host', passphrase: pp }, (ack) => {
+    if (!ack || !ack.ok) {
+      alert('Could not join: ' + ((ack && ack.error) || 'unknown'));
+      window.location.href = '/buzzers/';
+      return;
+    }
+    renderState(ack.state);
+  });
+
+  socket.on('state', renderState);
+  socket.on('buzz', () => { try { Sound.ensure(); Sound.buzz(); } catch (_) {} });
+  socket.on('room_deleted', () => {
+    alert('Room was deleted.');
+    window.location.href = '/buzzers/';
+  });
+
+  function renderState(s) {
+    $('phase').textContent = s.phase;
+    $('phase').className = 'phase-tag phase-' + s.phase;
+    $('message').textContent = s.message || '';
+    $('playerCount').textContent = s.players.length;
+
+    // Current buzzer
+    const cur = $('currentBuzz');
+    if (s.lastBuzz) {
+      const color = (s.colors.find((c) => c.id === s.lastBuzz.color) || {}).hex || '#888';
+      cur.className = 'current-buzz';
+      cur.innerHTML = `<span class="chip" style="background:${color}"></span><strong>${escapeHtml(s.lastBuzz.name)}</strong>`
+        + (typeof s.lastBuzz.dt === 'number' ? `<span class="dim"> · ${s.lastBuzz.dt} ms</span>` : '');
+    } else {
+      cur.className = 'current-buzz empty';
+      cur.textContent = s.phase === 'armed' ? 'Armed — waiting for a buzz…' : 'Nobody has buzzed.';
+    }
+
+    // Buzz order
+    const bo = $('buzzOrder');
+    bo.innerHTML = '';
+    if (!s.buzzOrder.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'None yet.';
+      bo.appendChild(li);
+    } else {
+      s.buzzOrder.forEach((b, i) => {
+        const color = (s.colors.find((c) => c.id === b.color) || {}).hex || '#888';
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="rank">${i + 1}</span><span class="chip" style="background:${color}"></span>`
+          + `<span class="who">${escapeHtml(b.name)}</span>`
+          + (typeof b.dt === 'number' ? `<span class="dim">${b.dt} ms</span>` : '');
+        bo.appendChild(li);
+      });
+    }
+
+    // Players
+    const pl = $('players');
+    pl.innerHTML = '';
+    if (!s.players.length) {
+      const li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'Nobody has joined.';
+      pl.appendChild(li);
+    } else {
+      s.players.forEach((p) => {
+        const color = (s.colors.find((c) => c.id === p.color) || {}).hex || '#888';
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="chip" style="background:${color}"></span>`
+          + `<span class="who">${escapeHtml(p.name)}</span>`
+          + (p.lockedOut ? '<span class="tag out">OUT</span>' : '')
+          + ` <button class="ghost small" data-kick="${p.id}">Kick</button>`;
+        pl.appendChild(li);
+      });
+      pl.querySelectorAll('[data-kick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          socket.emit('host:kick', { playerId: btn.dataset.kick });
+        });
+      });
+    }
+  }
+
+  $('armBtn').addEventListener('click', () => socket.emit('host:arm'));
+  $('resetBtn').addEventListener('click', () => socket.emit('host:reset'));
+  $('wrongBtn').addEventListener('click', () => socket.emit('host:markWrong'));
+  $('clearRosterBtn').addEventListener('click', () => {
+    if (confirm('Remove all players from the roster?')) socket.emit('host:clearRoster');
+  });
+  $('setPassBtn').addEventListener('click', () => {
+    const v = $('newPass').value.trim();
+    if (!v) return;
+    socket.emit('host:setPassphrase', { passphrase: v }, (ack) => {
+      const m = $('passMsg');
+      if (!ack || !ack.ok) {
+        m.textContent = 'Failed: ' + ((ack && ack.error) || 'unknown');
+      } else {
+        m.textContent = 'Updated. New join URL below refreshes.';
+        $('newPass').value = '';
+        // Rebuild join URL + QR with the new passphrase.
+        const newUrl = `${window.location.origin}/buzzers/player.html?code=${encodeURIComponent(code)}&pp=${encodeURIComponent(v)}`;
+        $('joinUrl').textContent = newUrl;
+        $('qrImg').src = `/qr?data=${encodeURIComponent(newUrl)}`;
+        $('roomPass').textContent = v;
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); socket.emit('host:arm'); }
+    if (e.key === 'r' || e.key === 'R') socket.emit('host:reset');
+    if (e.key === 'w' || e.key === 'W') socket.emit('host:markWrong');
+  });
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+})();

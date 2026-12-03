@@ -1,0 +1,182 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(window.location.search);
+  const code = (params.get('code') || 'BUZZ').toUpperCase();
+  const pp = params.get('pp') || '';
+
+  const STORAGE_KEY = `buzzers:${code}`;
+  const stored = loadStored();
+
+  $('roomCode').textContent = code;
+
+  const socket = io({ transports: ['websocket', 'polling'] });
+  let state = null;
+  let me = null;
+
+  socket.on('connect', () => {
+    socket.emit('join', { code, role: 'player', passphrase: pp, playerId: stored.playerId }, (ack) => {
+      if (!ack || !ack.ok) {
+        document.body.innerHTML = `<main class="page"><h1>Could not join</h1><p>${(ack && ack.error) || 'unknown'}</p><p><a href="/buzzers/">Back</a></p></main>`;
+        return;
+      }
+      state = ack.state;
+      // Silently re-register ONLY if the user previously tapped Join in this
+      // browser (stored.autoJoin). That flag is cleared on host:clearRoster so
+      // that "start over" actually forces an explicit rejoin.
+      if (stored.autoJoin && stored.name && stored.color) {
+        socket.emit('player:join', { name: stored.name, color: stored.color, playerId: stored.playerId }, (ack2) => {
+          if (ack2 && ack2.ok) {
+            stored.playerId = ack2.playerId;
+            saveStored();
+          }
+        });
+      } else {
+        render();
+      }
+    });
+  });
+
+  socket.on('state', (s) => { state = s; render(); });
+  socket.on('buzz', () => { try { Sound.ensure(); Sound.buzz(); } catch (_) {} });
+  socket.on('rosterCleared', () => {
+    // Host wiped the roster; make this client explicitly rejoin.
+    stored.autoJoin = false;
+    stored.playerId = null;
+    saveStored();
+    render();
+  });
+  socket.on('room_deleted', () => {
+    document.body.innerHTML = `<main class="page"><h1>Room closed</h1><p><a href="/buzzers/">Back</a></p></main>`;
+  });
+
+  // ---- UI ----
+  function render() {
+    if (!state) return;
+    $('phase').textContent = state.phase;
+    me = stored.playerId ? state.players.find((p) => p.id === stored.playerId) : null;
+    const joined = !!me && me.joined;
+    $('joinPanel').hidden = joined;
+    $('buzzPanel').hidden = !joined;
+    $('menuBtn').hidden = !joined;
+    // If we flipped away from joined, snap the sheet closed.
+    if (!joined) $('menuSheet').hidden = true;
+
+    if (joined) {
+      const color = (state.colors.find((c) => c.id === me.color) || {}).hex || '#888';
+      const btn = $('buzzBtn');
+      btn.style.setProperty('--my-color', color);
+      const already = state.buzzOrder.some((b) => b.playerId === me.id);
+      const out = me.lockedOut;
+      btn.classList.toggle('armed', state.phase === 'armed' && !already && !out);
+      btn.classList.toggle('locked', state.phase === 'locked');
+      btn.classList.toggle('mine', !!(state.lastBuzz && state.lastBuzz.playerId === me.id));
+      btn.disabled = state.phase === 'idle' || already || out;
+
+      let status;
+      if (out) status = 'You’re out until the host arms again.';
+      else if (state.phase === 'armed' && !already) status = 'ARMED — buzz!';
+      else if (already) {
+        const idx = state.buzzOrder.findIndex((b) => b.playerId === me.id);
+        status = idx === 0 ? 'You were FIRST!' : `#${idx + 1}`;
+      } else if (state.phase === 'locked') {
+        status = state.lastBuzz ? `${state.lastBuzz.name} got it.` : 'Locked.';
+      } else {
+        status = 'Waiting for host.';
+      }
+      $('meTag').innerHTML = `<span class="chip" style="background:${color}"></span>`
+        + `<span class="me-name">${escapeHtml(me.name)}</span>`
+        + `<span class="me-status">${escapeHtml(status)}</span>`;
+    } else {
+      renderColorGrid();
+      if (stored.name) $('nameInput').value = stored.name;
+    }
+  }
+
+  function renderColorGrid() {
+    const grid = $('colorGrid');
+    grid.innerHTML = '';
+    const taken = new Set(state.takenColors || []);
+    state.colors.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'color-chip';
+      if (taken.has(c.id) && c.id !== stored.color) btn.classList.add('taken');
+      if (c.id === stored.color) btn.classList.add('selected');
+      btn.style.background = c.hex;
+      btn.dataset.color = c.id;
+      btn.setAttribute('aria-label', c.id);
+      btn.addEventListener('click', () => {
+        if (taken.has(c.id) && c.id !== stored.color) return;
+        stored.color = c.id;
+        saveStored();
+        renderColorGrid();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  $('joinPlayerBtn').addEventListener('click', () => {
+    const name = $('nameInput').value.trim() || 'Player';
+    const color = stored.color || (state && state.colors[0].id);
+    stored.name = name;
+    stored.color = color;
+    saveStored();
+    socket.emit('player:join', { name, color, playerId: stored.playerId }, (ack) => {
+      if (!ack || !ack.ok) {
+        $('joinErr').textContent = 'Join failed: ' + ((ack && ack.error) || 'unknown');
+        $('joinErr').hidden = false;
+        return;
+      }
+      stored.playerId = ack.playerId;
+      stored.autoJoin = true; // explicit opt-in; rosterCleared will clear this.
+      saveStored();
+    });
+  });
+
+  $('buzzBtn').addEventListener('click', () => {
+    socket.emit('player:buzz', {}, () => {});
+  });
+
+  $('menuBtn').addEventListener('click', () => {
+    $('menuSheet').hidden = false;
+  });
+  $('closeMenuBtn').addEventListener('click', () => {
+    $('menuSheet').hidden = true;
+  });
+  $('changeMeBtn').addEventListener('click', () => {
+    $('menuSheet').hidden = true;
+    if (me) { me.joined = false; render(); }
+  });
+  $('leaveBtn').addEventListener('click', () => {
+    socket.emit('player:leave');
+    stored.autoJoin = false;
+    stored.playerId = null;
+    saveStored();
+    window.location.href = '/buzzers/';
+  });
+
+  // Space / Enter also buzzes (helpful on a laptop acting as a player).
+  document.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!$('buzzBtn').disabled) $('buzzBtn').click();
+    }
+  });
+
+  function loadStored() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  }
+  function saveStored() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stored)); } catch {}
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+})();

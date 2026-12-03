@@ -1,0 +1,157 @@
+:root {
+  --bg: #063a6b;
+  --bg-2: #0b5494;
+  --accent: #f0b429;
+  --accent-2: #d97706;
+  --danger: #e03131;
+  --good: #1aa852;
+  --dim: #94a3b8;
+  --fg: #f8fafc;
+  --panel: rgba(10, 23, 49, 0.78);
+  --panel-solid: #0a1731;
+  --border: rgba(255, 255, 255, 0.1);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  color: var(--fg);
+  min-height: 100vh;
+}
+a { color: var(--accent); }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #152a56;
+  color: var(--fg);
+  padding: 10px 14px;
+  transition: filter 0.1s, transform 0.05s;
+}
+button:hover:not(:disabled) { filter: brightness(1.15); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+button.primary { background: var(--accent); color: #211a04; font-weight: 700; }
+button.good { background: var(--good); color: #0b1912; font-weight: 700; }
+button.danger { background: var(--danger); color: #fff; font-weight: 700; }
+button.ghost { background: transparent; border: 1px solid var(--border); }
+button.big { padding: 14px 22px; font-size: 1.1rem; }
+
+input[type=text], input[type=number], textarea, select {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-solid);
+  color: var(--fg);
+  min-width: 0;
+  max-width: 100%;
+}
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); }
+textarea { width: 100%; min-height: 160px; resize: vertical; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+
+h1 { font-size: 2.4rem; margin: 0 0 0.3rem; }
+h2 { margin: 0 0 0.3rem; }
+code { background: rgba(255, 255, 255, 0.1); padding: 1px 6px; border-radius: 4px; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.topbar .brand { font-weight: 700; text-decoration: none; color: var(--fg); }
+.topbar .brand .logo { color: var(--accent); }
+.topbar nav { display: flex; gap: 10px; flex-wrap: wrap; }
+.topbar nav a {
+  color: var(--dim);
+  text-decoration: none;
+  font-size: 0.9rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.topbar nav a:hover { color: var(--fg); background: rgba(255, 255, 255, 0.06); }
+.topbar nav a.active { color: var(--fg); background: rgba(255, 255, 255, 0.1); }
+
+main.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+}
+main.page > h1 { margin-bottom: 20px; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+.panel + .panel { margin-top: 16px; }
+
+.hint { color: var(--dim); font-size: 0.9rem; }
+.error { color: var(--danger); }
+.dim { color: var(--dim); }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: flex-end;
+}
+.controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--dim);
+}
+.controls label input, .controls label select { width: 110px; }
+
+/* A standalone label sitting above a textarea or large input. */
+label.field {
+  display: block;
+  margin-bottom: 10px;
+}
+
+.landing main { max-width: 900px; margin: 0 auto; padding: 48px 24px; text-align: center; }
+.landing .subtitle { color: var(--dim); margin-bottom: 36px; }
+.landing .tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+.landing .tool-card {
+  display: block;
+  padding: 24px 18px;
+  text-decoration: none;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: transform 0.15s, filter 0.15s;
+  text-align: center;
+}
+.landing .tool-card:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.landing .tool-icon {
+  width: 64px; height: 64px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #211a04;
+  font-size: 2rem; font-weight: 700;
+  border-radius: 12px;
+  margin: 0 auto 12px;
+}
+.landing footer { margin-top: 32px; color: var(--dim); }
+@media (max-width: 600px) {
+  .landing main { padding: 24px 12px; }
+  h1 { font-size: 1.8rem; }
+}
