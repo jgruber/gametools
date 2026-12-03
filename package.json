@@ -1,6 +1,6 @@
 {
   "name": "gametools",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Common game-play tools: dice, timers, coin flip, pickers, team randomizer, and room-based buzzers.",
   "license": "MIT",
   "main": "server.js",

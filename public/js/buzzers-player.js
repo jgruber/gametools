@@ -2,7 +2,22 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(window.location.search);
   const code = (params.get('code') || 'BUZZ').toUpperCase();
-  const pp = params.get('pp') || '';
+  const PASS_KEY = `buzzers:pass:${code}`;
+
+  let pp = '';
+  try { pp = localStorage.getItem(PASS_KEY) || ''; } catch (_) {}
+  // A pasted/shared URL may carry ?pp= — adopt it, save it, then strip
+  // it from the bar so the secret doesn't sit in history or referrers.
+  if (params.has('pp')) {
+    const fromUrl = params.get('pp') || '';
+    if (fromUrl && fromUrl !== pp) {
+      try { localStorage.setItem(PASS_KEY, fromUrl); } catch (_) {}
+      pp = fromUrl;
+    }
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('pp');
+    history.replaceState(null, '', clean.toString());
+  }
 
   const STORAGE_KEY = `buzzers:${code}`;
   const stored = loadStored();

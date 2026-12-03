@@ -2,10 +2,27 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(window.location.search);
   const code = (params.get('code') || 'BUZZ').toUpperCase();
-  const pp = params.get('pp') || '';
+  const PASS_KEY = `buzzers:pass:${code}`;
+
+  let pp = '';
+  try { pp = localStorage.getItem(PASS_KEY) || ''; } catch (_) {}
+  if (params.has('pp')) {
+    const fromUrl = params.get('pp') || '';
+    if (fromUrl && fromUrl !== pp) {
+      try { localStorage.setItem(PASS_KEY, fromUrl); } catch (_) {}
+      pp = fromUrl;
+    }
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('pp');
+    history.replaceState(null, '', clean.toString());
+  }
 
   $('roomCode').textContent = code;
-  const joinUrl = `${window.location.origin}/buzzers/player.html?code=${encodeURIComponent(code)}&pp=${encodeURIComponent(pp)}`;
+  // The QR exists to invite phones in, so pp is deliberately included
+  // when the room has one; omitted for open rooms.
+  const q = new URLSearchParams({ code });
+  if (pp) q.set('pp', pp);
+  const joinUrl = `${window.location.origin}/buzzers/player.html?${q}`;
   $('qrImg').src = `/qr?data=${encodeURIComponent(joinUrl)}`;
   $('roomPass').textContent = pp || '—';
 

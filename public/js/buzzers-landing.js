@@ -37,13 +37,13 @@
     try { localStorage.setItem(STORAGE_KEY, room); } catch (_) {}
     $activeDisplay.textContent = room;
     $roomInput.value = room;
-    const pass = storedPass(room);
+    // Role links intentionally carry only the room code. The passphrase
+    // lives in localStorage; the role page reads it there. Keeps secrets
+    // out of URL bars, history, and referrers on this machine.
     for (const role of ROLES) {
       const a = document.getElementById(`link-${role}`);
       if (!a) continue;
-      const q = new URLSearchParams({ code: room });
-      if (pass) q.set('pp', pass);
-      a.href = `/buzzers/${role}.html?${q}`;
+      a.href = `/buzzers/${role}.html?code=${encodeURIComponent(room)}`;
     }
     if (reflectInUrl) {
       const u = new URL(window.location.href);

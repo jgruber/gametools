@@ -2,10 +2,32 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(window.location.search);
   const code = (params.get('code') || 'BUZZ').toUpperCase();
-  const pp = params.get('pp') || '';
+  const PASS_KEY = `buzzers:pass:${code}`;
+
+  // Passphrase comes from localStorage. If the URL still carries ?pp=
+  // (legacy links, pasted shares), fold it into storage and strip it
+  // from the address bar so it doesn't linger in history or referrers.
+  let pp = '';
+  try { pp = localStorage.getItem(PASS_KEY) || ''; } catch (_) {}
+  if (params.has('pp')) {
+    const fromUrl = params.get('pp') || '';
+    if (fromUrl && fromUrl !== pp) {
+      try { localStorage.setItem(PASS_KEY, fromUrl); } catch (_) {}
+      pp = fromUrl;
+    }
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('pp');
+    history.replaceState(null, '', clean.toString());
+  }
 
   $('roomCode').textContent = code;
-  const joinUrl = `${window.location.origin}/buzzers/player.html?code=${encodeURIComponent(code)}&pp=${encodeURIComponent(pp)}`;
+  // Share URL / QR deliberately include pp so invitees can actually join.
+  const buildShareUrl = (secret) => {
+    const q = new URLSearchParams({ code });
+    if (secret) q.set('pp', secret);
+    return `${window.location.origin}/buzzers/player.html?${q}`;
+  };
+  const joinUrl = buildShareUrl(pp);
   $('joinUrl').textContent = joinUrl;
   $('qrImg').src = `/qr?data=${encodeURIComponent(joinUrl)}`;
   $('roomPass').textContent = pp || '—';
@@ -106,8 +128,8 @@
       } else {
         m.textContent = 'Updated. New join URL below refreshes.';
         $('newPass').value = '';
-        // Rebuild join URL + QR with the new passphrase.
-        const newUrl = `${window.location.origin}/buzzers/player.html?code=${encodeURIComponent(code)}&pp=${encodeURIComponent(v)}`;
+        try { localStorage.setItem(PASS_KEY, v); } catch (_) {}
+        const newUrl = buildShareUrl(v);
         $('joinUrl').textContent = newUrl;
         $('qrImg').src = `/qr?data=${encodeURIComponent(newUrl)}`;
         $('roomPass').textContent = v;
