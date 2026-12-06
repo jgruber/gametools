@@ -16,13 +16,13 @@ const QRCode = require('qrcode');
 const { Server } = require('socket.io');
 
 const buzzer = require('./lib/buzzer');
-const lanPeer = require('lan-peer/server');
+const lanPeer = require('lan-peer-node/server');
 
 const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 
 app.use(express.json());
-app.use('/lan-peer', express.static(path.join(__dirname, 'node_modules/lan-peer/browser')));
+app.use('/lan-peer', express.static(path.join(__dirname, 'node_modules/lan-peer-node/browser')));
 app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
   setHeaders(res, filePath) {

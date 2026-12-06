@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "express": "^4.19.2",
-    "lan-peer": "file:../lan-peer",
+    "lan-peer-node": "file:../lan-peer-node",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4"
   },
