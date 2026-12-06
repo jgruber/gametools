@@ -1,6 +1,11 @@
 services:
   gametools:
-    build: .
+    build:
+      context: .
+      # Sibling repo brought in by name; the Dockerfile COPYs it in
+      # before `npm ci` so the file:../lan-peer-node dep resolves.
+      additional_contexts:
+        lan-peer-node: ../lan-peer-node
     image: gametools:latest
     container_name: gametools
     restart: unless-stopped
