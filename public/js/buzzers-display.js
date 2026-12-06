@@ -27,6 +27,18 @@
   $('roomPass').textContent = pp || '—';
 
   const socket = io({ transports: ['websocket', 'polling'] });
+
+  // Register as the LAN race judge for this room. Phones will offer
+  // WebRTC data channels; we stamp their arrival and forward to the server
+  // as the authoritative buzz time.
+  const peer = (typeof LanPeer === 'object' && LanPeer.board) ? LanPeer.board(socket) : null;
+  if (peer) {
+    peer.on('message', (fromSocketId, msg) => {
+      if (!msg || msg.type !== 'buzz') return;
+      socket.emit('peer:buzzForward', { fromSocketId, receivedAt: Date.now() });
+    });
+  }
+
   socket.emit('join', { code, role: 'display', passphrase: pp }, (ack) => {
     if (!ack || !ack.ok) {
       const err = ack && ack.error;
@@ -71,7 +83,11 @@
     s.buzzOrder.slice(0, 6).forEach((b, i) => {
       const color = (s.colors.find((c) => c.id === b.color) || {}).hex || '#888';
       const li = document.createElement('li');
+      const badge = b.transport === 'rtc'
+        ? '<span class="transport-pill t-rtc" title="LAN">⚡</span>'
+        : (b.transport === 'ws' ? '<span class="transport-pill t-ws" title="WAN">☁</span>' : '');
       li.innerHTML = `<span class="rank">${i + 1}</span><span class="chip" style="background:${color}"></span>${escapeHtml(b.name)}`
+        + (badge ? ' ' + badge : '')
         + (typeof b.dt === 'number' ? `<span class="dim"> ${b.dt} ms</span>` : '');
       bo.appendChild(li);
     });

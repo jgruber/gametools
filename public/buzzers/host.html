@@ -21,6 +21,15 @@
       </div>
       <p id="phase" class="phase-tag">idle</p>
       <p id="message" class="hint" aria-live="polite"></p>
+      <div class="lan-mode-row">
+        <label class="lan-mode-label">LAN fast-buzz</label>
+        <div class="segmented" role="radiogroup" aria-label="LAN fast-buzz mode">
+          <button type="button" class="seg" data-mode="off"     role="radio" aria-checked="false">Off</button>
+          <button type="button" class="seg" data-mode="prefer"  role="radio" aria-checked="false">Prefer</button>
+          <button type="button" class="seg" data-mode="require" role="radio" aria-checked="false">Require</button>
+        </div>
+        <span class="lan-mode-hint dim" id="lanModeHint"></span>
+      </div>
     </section>
 
     <section class="panel">

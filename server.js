@@ -16,11 +16,13 @@ const QRCode = require('qrcode');
 const { Server } = require('socket.io');
 
 const buzzer = require('./lib/buzzer');
+const lanPeer = require('lan-peer/server');
 
 const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 
 app.use(express.json());
+app.use('/lan-peer', express.static(path.join(__dirname, 'node_modules/lan-peer/browser')));
 app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
   setHeaders(res, filePath) {
@@ -92,11 +94,17 @@ app.get('/healthz', (_req, res) => res.type('text').send('ok'));
 const server = http.createServer(app);
 const io = new Server(server);
 buzzer.wireSockets(io);
+lanPeer.mount(io, { roomOf: (s) => s.data && s.data.room });
 
-server.listen(PORT, () => {
-  buzzer.getOrCreateDefault();
-  console.log(`gametools listening on http://localhost:${PORT}`);
-  console.log(`buzzers default room: ${buzzer.DEFAULT_ROOM}`);
-});
+// Boot the default room immediately so in-process users (smoke tests) see it
+// without having to wait on listen().
+buzzer.getOrCreateDefault();
+
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`gametools listening on http://localhost:${PORT}`);
+    console.log(`buzzers default room: ${buzzer.DEFAULT_ROOM}`);
+  });
+}
 
 module.exports = { app, server, io };

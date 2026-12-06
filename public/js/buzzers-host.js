@@ -32,6 +32,13 @@
   $('qrImg').src = `/qr?data=${encodeURIComponent(joinUrl)}`;
   $('roomPass').textContent = pp || '—';
 
+  const LAN_MODE_KEY = `buzzers:lanMode:${code}`;
+  const MODE_HINTS = {
+    off:     'Everyone over Socket.IO. Simple, no WebRTC.',
+    prefer:  'Phones try WebRTC to the display; fall back to server if it fails.',
+    require: 'Only LAN-routed buzzes count. WAN phones are blocked.',
+  };
+
   const socket = io({ transports: ['websocket', 'polling'] });
   socket.emit('join', { code, role: 'host', passphrase: pp }, (ack) => {
     if (!ack || !ack.ok) {
@@ -59,11 +66,28 @@
     window.location.href = '/buzzers/';
   });
 
+  function transportBadge(t) {
+    if (t === 'rtc') return '<span class="transport-pill t-rtc" title="Direct LAN peer">⚡ LAN</span>';
+    if (t === 'ws')  return '<span class="transport-pill t-ws"  title="Server (WAN)">☁ WAN</span>';
+    return '<span class="transport-pill t-unknown" title="Transport unknown">·</span>';
+  }
+
+  function renderLanMode(mode) {
+    document.querySelectorAll('.segmented .seg').forEach((btn) => {
+      const is = btn.dataset.mode === mode;
+      btn.classList.toggle('active', is);
+      btn.setAttribute('aria-checked', is ? 'true' : 'false');
+    });
+    const hint = $('lanModeHint');
+    if (hint) hint.textContent = MODE_HINTS[mode] || '';
+  }
+
   function renderState(s) {
     $('phase').textContent = s.phase;
     $('phase').className = 'phase-tag phase-' + s.phase;
     $('message').textContent = s.message || '';
     $('playerCount').textContent = s.players.length;
+    renderLanMode(s.lanPeerMode || 'prefer');
 
     // Current buzzer
     const cur = $('currentBuzz');
@@ -71,6 +95,7 @@
       const color = (s.colors.find((c) => c.id === s.lastBuzz.color) || {}).hex || '#888';
       cur.className = 'current-buzz';
       cur.innerHTML = `<span class="chip" style="background:${color}"></span><strong>${escapeHtml(s.lastBuzz.name)}</strong>`
+        + ' ' + transportBadge(s.lastBuzz.transport)
         + (typeof s.lastBuzz.dt === 'number' ? `<span class="dim"> · ${s.lastBuzz.dt} ms</span>` : '');
     } else {
       cur.className = 'current-buzz empty';
@@ -91,6 +116,7 @@
         const li = document.createElement('li');
         li.innerHTML = `<span class="rank">${i + 1}</span><span class="chip" style="background:${color}"></span>`
           + `<span class="who">${escapeHtml(b.name)}</span>`
+          + ' ' + transportBadge(b.transport)
           + (typeof b.dt === 'number' ? `<span class="dim">${b.dt} ms</span>` : '');
         bo.appendChild(li);
       });
@@ -110,6 +136,7 @@
         const li = document.createElement('li');
         li.innerHTML = `<span class="chip" style="background:${color}"></span>`
           + `<span class="who">${escapeHtml(p.name)}</span>`
+          + ' ' + transportBadge(p.transport)
           + (p.lockedOut ? '<span class="tag out">OUT</span>' : '')
           + ` <button class="ghost small" data-kick="${p.id}">Kick</button>`;
         pl.appendChild(li);
@@ -125,6 +152,22 @@
   $('armBtn').addEventListener('click', () => socket.emit('host:arm'));
   $('resetBtn').addEventListener('click', () => socket.emit('host:reset'));
   $('wrongBtn').addEventListener('click', () => socket.emit('host:markWrong'));
+
+  // LAN-mode selector. On click, emit the new mode; the server broadcasts
+  // and renderLanMode reconciles the UI from the authoritative state.
+  document.querySelectorAll('.segmented .seg').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode;
+      try { localStorage.setItem(LAN_MODE_KEY, mode); } catch (_) {}
+      socket.emit('host:setLanPeerMode', { mode }, (_ack) => {});
+    });
+  });
+  // On load, if we have a saved preference, send it so this host's choice
+  // persists across room restarts. The server broadcasts back either way.
+  try {
+    const saved = localStorage.getItem(LAN_MODE_KEY);
+    if (saved) socket.emit('host:setLanPeerMode', { mode: saved });
+  } catch (_) {}
   $('clearRosterBtn').addEventListener('click', () => {
     if (confirm('Remove all players from the roster?')) socket.emit('host:clearRoster');
   });

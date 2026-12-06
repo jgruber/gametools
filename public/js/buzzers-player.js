@@ -28,6 +28,20 @@
   let state = null;
   let me = null;
 
+  // Try to establish a direct WebRTC data channel to the display (board)
+  // for latency-fair buzzing. Falls back silently to Socket.IO if the
+  // display isn't present or ICE can't complete. The current room mode
+  // (off/prefer/require) overrides the default once state arrives.
+  const peer = (typeof LanPeer === 'object' && LanPeer.player) ? LanPeer.player(socket, {
+    mode: 'prefer',
+    timeoutMs: 2500,
+    fallbackEmit: () => socket.emit('player:buzz', {}, () => {}),
+    onTransportChange: (t) => {
+      socket.emit('player:setTransport', { transport: t });
+      render();
+    },
+  }) : null;
+
   socket.on('connect', () => {
     socket.emit('join', { code, role: 'player', passphrase: pp, playerId: stored.playerId }, (ack) => {
       if (!ack || !ack.ok) {
@@ -56,7 +70,14 @@
     });
   });
 
-  socket.on('state', (s) => { state = s; render(); });
+  socket.on('state', (s) => {
+    state = s;
+    // Keep lan-peer's mode in sync with what the host picked for this room.
+    if (peer && s.lanPeerMode && peer.mode !== s.lanPeerMode) {
+      peer.setMode(s.lanPeerMode);
+    }
+    render();
+  });
   socket.on('buzz', () => { try { Sound.ensure(); Sound.buzz(); } catch (_) {} });
   socket.on('rosterCleared', () => {
     // Host wiped the roster; make this client explicitly rejoin.
@@ -87,13 +108,17 @@
       btn.style.setProperty('--my-color', color);
       const already = state.buzzOrder.some((b) => b.playerId === me.id);
       const out = me.lockedOut;
-      btn.classList.toggle('armed', state.phase === 'armed' && !already && !out);
+      const transport = peer ? peer.transport : 'ws';
+      const lanRequired = state.lanPeerMode === 'require' && transport !== 'rtc';
+      btn.classList.toggle('armed', state.phase === 'armed' && !already && !out && !lanRequired);
       btn.classList.toggle('locked', state.phase === 'locked');
       btn.classList.toggle('mine', !!(state.lastBuzz && state.lastBuzz.playerId === me.id));
-      btn.disabled = state.phase === 'idle' || already || out;
+      btn.classList.toggle('lan-blocked', lanRequired);
+      btn.disabled = state.phase === 'idle' || already || out || lanRequired;
 
       let status;
-      if (out) status = 'You’re out until the host arms again.';
+      if (lanRequired) status = 'LAN required — join the game WiFi to buzz.';
+      else if (out) status = 'You’re out until the host arms again.';
       else if (state.phase === 'armed' && !already) status = 'ARMED — buzz!';
       else if (already) {
         const idx = state.buzzOrder.findIndex((b) => b.playerId === me.id);
@@ -103,8 +128,11 @@
       } else {
         status = 'Waiting for host.';
       }
+      const tPill = `<span class="transport-pill t-${transport}" title="${transport === 'rtc' ? 'Direct LAN peer' : 'Server (WAN)'}">`
+        + (transport === 'rtc' ? '⚡ LAN' : '☁ WAN') + '</span>';
       $('meTag').innerHTML = `<span class="chip" style="background:${color}"></span>`
         + `<span class="me-name">${escapeHtml(me.name)}</span>`
+        + tPill
         + `<span class="me-status">${escapeHtml(status)}</span>`;
     } else {
       renderColorGrid();
@@ -154,7 +182,12 @@
   });
 
   $('buzzBtn').addEventListener('click', () => {
-    socket.emit('player:buzz', {}, () => {});
+    if (state && state.lanPeerMode === 'require' && (!peer || peer.transport !== 'rtc')) {
+      // UI already blocks this, but belt-and-braces.
+      return;
+    }
+    if (peer) peer.send({ type: 'buzz' });
+    else socket.emit('player:buzz', {}, () => {});
   });
 
   $('menuBtn').addEventListener('click', () => {

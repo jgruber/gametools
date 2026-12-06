@@ -600,3 +600,85 @@ button.ghost.small { padding: 3px 8px; font-size: 0.85rem; }
   .current-buzz { font-size: 1.2rem; }
   .share-qr img { width: 180px; height: 180px; }
 }
+
+/* ---- LAN-peer mode selector (host) ---- */
+
+.lan-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.lan-mode-label {
+  font-weight: 600;
+  color: var(--dim);
+  font-size: 0.9rem;
+}
+.lan-mode-hint {
+  font-size: 0.85rem;
+  flex: 1 1 200px;
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+}
+.segmented .seg {
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--dim);
+  border: 0;
+  border-right: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s;
+}
+.segmented .seg:last-child { border-right: 0; }
+.segmented .seg:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.segmented .seg.active {
+  background: rgba(95, 90, 220, 0.3);
+  color: #fff;
+}
+
+/* ---- Transport pill (host, display, player) ---- */
+
+.transport-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+.transport-pill.t-rtc {
+  background: rgba(31, 160, 51, 0.25);
+  color: #9df2a7;
+  border: 1px solid rgba(31, 160, 51, 0.5);
+}
+.transport-pill.t-ws {
+  background: rgba(100, 140, 210, 0.2);
+  color: #c1d4f4;
+  border: 1px solid rgba(100, 140, 210, 0.45);
+}
+.transport-pill.t-unknown {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--dim);
+  border: 1px solid var(--border);
+}
+
+/* ---- Player: LAN-required blocked state ---- */
+
+.buzz-btn.lan-blocked {
+  filter: grayscale(0.7) brightness(0.65);
+  cursor: not-allowed;
+}
+.me-tag .transport-pill { margin: 0 2px; }
+
