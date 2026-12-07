@@ -21,16 +21,45 @@
   }
 
   $('roomCode').textContent = code;
-  // Share URL / QR deliberately include pp so invitees can actually join.
-  const buildShareUrl = (secret) => {
+  // One-shot join-token cache. When we have one, we embed it in the QR
+  // URL instead of the plaintext passphrase. The mint endpoint requires
+  // the passphrase; invitees redeem via /api/buzzer-rooms/:code/redeemJoinToken.
+  let hostJoinToken = null;
+  let hostJoinTokenExpiresAt = 0;
+  let hostJoinTokenInFlight = null;
+  async function ensureJoinTokenForHost() {
+    if (!pp) return '';
+    const now = Date.now();
+    if (hostJoinToken && now < hostJoinTokenExpiresAt - 60000) return hostJoinToken;
+    if (hostJoinTokenInFlight) return hostJoinTokenInFlight;
+    hostJoinTokenInFlight = fetch(`/api/buzzer-rooms/${encodeURIComponent(code)}/joinToken`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passphrase: pp }),
+    }).then((r) => r.json()).then((j) => {
+      hostJoinTokenInFlight = null;
+      if (!j || !j.ok) return '';
+      hostJoinToken = j.token;
+      hostJoinTokenExpiresAt = j.expiresAt;
+      return hostJoinToken;
+    }).catch(() => { hostJoinTokenInFlight = null; return ''; });
+    return hostJoinTokenInFlight;
+  }
+  const buildShareUrl = (secretOrToken, isToken) => {
     const q = new URLSearchParams({ code });
-    if (secret) q.set('pp', secret);
+    if (secretOrToken) {
+      if (isToken) q.set('join', secretOrToken);
+      else q.set('pp', secretOrToken);
+    }
     return `${window.location.origin}/buzzers/player.html?${q}`;
   };
-  const joinUrl = buildShareUrl(pp);
-  $('joinUrl').textContent = joinUrl;
-  $('qrImg').src = `/qr?data=${encodeURIComponent(joinUrl)}`;
-  $('roomPass').textContent = pp || '—';
+  function refreshJoinUrl() {
+    const url = hostJoinToken ? buildShareUrl(hostJoinToken, true) : buildShareUrl(pp);
+    $('joinUrl').textContent = url;
+    $('qrImg').src = `/qr?data=${encodeURIComponent(url)}`;
+  }
+  refreshJoinUrl();
+  if (pp) ensureJoinTokenForHost().then((tk) => { if (tk) refreshJoinUrl(); });
+  $('roomPass').textContent = pp ? '•••' : '—';
 
   const LAN_MODE_KEY = `buzzers:lanMode:${code}`;
   const MODE_HINTS = {
@@ -49,11 +78,11 @@
       }
       if (err === 'room_not_found') {
         alert('Room "' + code + '" does not exist. Create it from the picker.');
-        window.location.href = '/buzzers/';
+        window.location.replace('/buzzers/');
         return;
       }
       alert('Could not join: ' + (err || 'unknown'));
-      window.location.href = '/buzzers/';
+      window.location.replace('/buzzers/');
       return;
     }
     renderState(ack.state);
@@ -63,7 +92,7 @@
   socket.on('buzz', () => { try { Sound.ensure(); Sound.buzz(); } catch (_) {} });
   socket.on('room_deleted', () => {
     alert('Room was deleted.');
-    window.location.href = '/buzzers/';
+    window.location.replace('/buzzers/');
   });
 
   function transportBadge(t) {
@@ -83,6 +112,7 @@
   }
 
   function renderState(s) {
+    window.__lastState = s;
     $('phase').textContent = s.phase;
     $('phase').className = 'phase-tag phase-' + s.phase;
     $('message').textContent = s.message || '';
@@ -134,9 +164,15 @@
       s.players.forEach((p) => {
         const color = (s.colors.find((c) => c.id === p.color) || {}).hex || '#888';
         const li = document.createElement('li');
+        const scoreLabel = s.scoringEnabled
+          ? ` <span class="score-pill">${s.scores[p.id] || 0}</span>`
+            + ` <button class="ghost small" data-score-plus="${p.id}" title="Correct (+1)">+</button>`
+            + ` <button class="ghost small" data-score-minus="${p.id}" title="Minus 1">−</button>`
+          : '';
         li.innerHTML = `<span class="chip" style="background:${color}"></span>`
           + `<span class="who">${escapeHtml(p.name)}</span>`
           + ' ' + transportBadge(p.transport)
+          + scoreLabel
           + (p.lockedOut ? '<span class="tag out">OUT</span>' : '')
           + ` <button class="ghost small" data-kick="${p.id}">Kick</button>`;
         pl.appendChild(li);
@@ -146,12 +182,50 @@
           socket.emit('host:kick', { playerId: btn.dataset.kick });
         });
       });
+      pl.querySelectorAll('[data-score-plus]').forEach((btn) => {
+        btn.addEventListener('click', () =>
+          socket.emit('host:adjustScore', { playerId: btn.dataset.scorePlus, delta: 1 }));
+      });
+      pl.querySelectorAll('[data-score-minus]').forEach((btn) => {
+        btn.addEventListener('click', () =>
+          socket.emit('host:adjustScore', { playerId: btn.dataset.scoreMinus, delta: -1 }));
+      });
     }
+    const $toggle = document.getElementById('scoringToggle');
+    if ($toggle && document.activeElement !== $toggle) $toggle.checked = !!s.scoringEnabled;
+    const $exp = document.getElementById('exportScoresBtn');
+    if ($exp) $exp.hidden = !s.scoringEnabled || !s.players.length;
   }
+
+  // Scoring toggle + CSV export — feature is off by default so a host who
+  // isn't keeping score doesn't see the controls at all.
+  const scoringToggle = document.getElementById('scoringToggle');
+  if (scoringToggle) scoringToggle.addEventListener('change', () =>
+    socket.emit('host:setScoring', { enabled: scoringToggle.checked }));
+  const exportBtn = document.getElementById('exportScoresBtn');
+  if (exportBtn) exportBtn.addEventListener('click', () => {
+    const s = window.__lastState;
+    if (!s) return;
+    const rows = [['player', 'color', 'score']];
+    s.players.forEach((p) => {
+      const col = (s.colors.find((c) => c.id === p.color) || {}).hex || '';
+      rows.push([p.name, col, String(s.scores[p.id] || 0)]);
+    });
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `buzzers-${code}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 
   $('armBtn').addEventListener('click', () => socket.emit('host:arm'));
   $('resetBtn').addEventListener('click', () => socket.emit('host:reset'));
   $('wrongBtn').addEventListener('click', () => socket.emit('host:markWrong'));
+  const $stumpedArmBtn = $('stumpedArmBtn');
+  if ($stumpedArmBtn) $stumpedArmBtn.addEventListener('click', () => socket.emit('host:stumpedArm'));
 
   // LAN-mode selector. On click, emit the new mode; the server broadcasts
   // and renderLanMode reconciles the UI from the authoritative state.
@@ -182,13 +256,42 @@
         m.textContent = 'Updated. New join URL below refreshes.';
         $('newPass').value = '';
         try { localStorage.setItem(PASS_KEY, v); } catch (_) {}
-        const newUrl = buildShareUrl(v);
-        $('joinUrl').textContent = newUrl;
-        $('qrImg').src = `/qr?data=${encodeURIComponent(newUrl)}`;
-        $('roomPass').textContent = v;
+        pp = v;
+        hostJoinToken = null; hostJoinTokenExpiresAt = 0;
+        refreshJoinUrl();
+        ensureJoinTokenForHost().then((tk) => { if (tk) refreshJoinUrl(); });
+        $('roomPass').textContent = v ? '•••' : '—';
       }
     });
   });
+
+  // Room-scoped host actions. Delete tears the room down via the HTTP
+  // endpoint (requires the passphrase, which we have in localStorage); Exit
+  // just navigates away for this host and leaves the room running.
+  const deleteBtn = $('deleteRoomBtn');
+  const exitBtn = $('exitBtn');
+  if (deleteBtn) deleteBtn.addEventListener('click', async () => {
+    if (!confirm(`Delete room "${code}"? Everyone will be disconnected.`)) return;
+    let pass = '';
+    try { pass = localStorage.getItem(PASS_KEY) || ''; } catch (_) {}
+    try {
+      const res = await fetch(`/api/buzzer-rooms/${encodeURIComponent(code)}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passphrase: pass }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.ok) {
+        $('deleteMsg').textContent = 'Failed: ' + (j.error || res.statusText);
+        return;
+      }
+      try { localStorage.removeItem(PASS_KEY); } catch (_) {}
+      window.location.replace('/buzzers/');
+    } catch (e) {
+      $('deleteMsg').textContent = 'Failed: ' + e.message;
+    }
+  });
+  if (exitBtn) exitBtn.addEventListener('click', () => window.location.replace('/buzzers/'));
 
   document.addEventListener('keydown', (e) => {
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;

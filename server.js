@@ -11,6 +11,7 @@
  */
 const path = require('path');
 const http = require('http');
+const crypto = require('crypto');
 const express = require('express');
 const QRCode = require('qrcode');
 const { Server } = require('socket.io');
@@ -85,6 +86,42 @@ app.delete('/api/buzzer-rooms/:code', (req, res) => {
   io.in(code).disconnectSockets(true);
   buzzer.rooms.delete(code);
   res.json({ ok: true });
+});
+
+// One-shot QR join-token flow (same as picturethis/showme/wheel). Server
+// mints a token tied to the room's passphrase; redeem swaps it for the
+// passphrase and burns the token. Tokens expire in 10 minutes.
+const JOIN_TOKEN_TTL_MS = 10 * 60 * 1000;
+function _rJoinTokens(room) {
+  if (!room._joinTokens) room._joinTokens = new Map();
+  const now = Date.now();
+  for (const [t, e] of room._joinTokens) if (e.expiresAt <= now) room._joinTokens.delete(t);
+  return room._joinTokens;
+}
+app.post('/api/buzzer-rooms/:code/joinToken', (req, res) => {
+  const code = sanitizeCode(req.params.code);
+  const room = buzzer.rooms.get(code);
+  if (!room) return res.status(404).json({ ok: false, error: 'not_found' });
+  const supplied = String((req.body && req.body.passphrase) || '');
+  if (room.passphrase && room.passphrase !== supplied) {
+    return res.status(403).json({ ok: false, error: 'passphrase_required' });
+  }
+  const map = _rJoinTokens(room);
+  const token = crypto.randomBytes(16).toString('base64url');
+  const expiresAt = Date.now() + JOIN_TOKEN_TTL_MS;
+  map.set(token, { expiresAt });
+  res.json({ ok: true, token, expiresAt, ttlMs: JOIN_TOKEN_TTL_MS });
+});
+app.post('/api/buzzer-rooms/:code/redeemJoinToken', (req, res) => {
+  const code = sanitizeCode(req.params.code);
+  const room = buzzer.rooms.get(code);
+  if (!room) return res.status(404).json({ ok: false, error: 'not_found' });
+  const token = String((req.body && req.body.token) || '');
+  const map = _rJoinTokens(room);
+  const entry = map.get(token);
+  if (!entry) return res.status(404).json({ ok: false, error: 'bad_or_expired_token' });
+  map.delete(token);
+  res.json({ ok: true, passphrase: room.passphrase || '' });
 });
 
 app.get('/healthz', (_req, res) => res.type('text').send('ok'));

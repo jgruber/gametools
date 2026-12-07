@@ -18,6 +18,7 @@
         <button id="armBtn" class="primary big">Arm</button>
         <button id="resetBtn" class="ghost big">Reset</button>
         <button id="wrongBtn" class="ghost big">Mark wrong &amp; next</button>
+        <button id="stumpedArmBtn" class="ghost big" title="Reset the round and arm for the next question.">Stumped → arm next</button>
       </div>
       <p id="phase" class="phase-tag">idle</p>
       <p id="message" class="hint" aria-live="polite"></p>
@@ -46,6 +47,12 @@
       <h2 style="margin-top: 0">Players (<span id="playerCount">0</span>)</h2>
       <ul id="players" class="player-list"><li class="empty">Nobody has joined.</li></ul>
       <div class="controls" style="margin-top: 10px">
+        <label class="toggle-row" style="display:flex;gap:6px;align-items:center;flex:1">
+          <input type="checkbox" id="scoringToggle" /> Score-keeping overlay
+        </label>
+        <button id="exportScoresBtn" class="ghost" hidden>Export scores CSV</button>
+      </div>
+      <div class="controls" style="margin-top: 10px">
         <button id="clearRosterBtn" class="ghost">Clear roster</button>
       </div>
     </section>
@@ -64,6 +71,14 @@
           </label>
           <button id="setPassBtn" class="ghost">Update passphrase</button>
           <p id="passMsg" class="hint"></p>
+          <!-- Room-scoped host actions. Delete tears the room down for
+               everyone; Exit just leaves the host back to the room picker
+               without disturbing players. -->
+          <div class="room-actions">
+            <button id="deleteRoomBtn" class="danger">Delete room</button>
+            <button id="exitBtn" class="ghost">Exit to home</button>
+          </div>
+          <p id="deleteMsg" class="hint"></p>
         </div>
       </div>
     </section>

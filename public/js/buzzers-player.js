@@ -18,6 +18,30 @@
     clean.searchParams.delete('pp');
     history.replaceState(null, '', clean.toString());
   }
+  // One-shot QR join-token: a new QR carries ?join=TOKEN instead of the
+  // plaintext passphrase. Redeem it, store the passphrase, strip the
+  // token and reload clean — the normal join flow takes over.
+  if (params.has('join')) {
+    const token = params.get('join') || '';
+    fetch(`/api/buzzer-rooms/${encodeURIComponent(code)}/redeemJoinToken`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    }).then((r) => r.json()).then((j) => {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('join');
+      if (j && j.ok) {
+        try { localStorage.setItem(PASS_KEY, j.passphrase || ''); } catch (_) {}
+        window.location.replace(u.toString());
+      } else {
+        history.replaceState(null, '', u.toString());
+      }
+    }).catch(() => {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('join');
+      history.replaceState(null, '', u.toString());
+    });
+    return; // wait for the reload / failed redeem before continuing
+  }
 
   const STORAGE_KEY = `buzzers:${code}`;
   const stored = loadStored();
@@ -132,8 +156,21 @@
         + (transport === 'rtc' ? '⚡ LAN' : '☁ WAN') + '</span>';
       $('meTag').innerHTML = `<span class="chip" style="background:${color}"></span>`
         + `<span class="me-name">${escapeHtml(me.name)}</span>`
+        + ' <button type="button" class="link small" id="renameBtn" title="Change your display name">rename</button>'
         + tPill
         + `<span class="me-status">${escapeHtml(status)}</span>`;
+      const $ren = $('renameBtn');
+      if ($ren) $ren.addEventListener('click', () => {
+        const newName = window.prompt('New name:', me.name || '');
+        const n = (newName || '').trim().slice(0, 24);
+        if (!n || n === me.name) return;
+        socket.emit('player:join', { name: n, color: me.color, playerId: stored.playerId }, (ack) => {
+          if (ack && ack.ok) {
+            stored.name = n;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stored)); } catch (_) {}
+          }
+        });
+      });
     } else {
       renderColorGrid();
       if (stored.name) $('nameInput').value = stored.name;
@@ -205,7 +242,7 @@
     stored.autoJoin = false;
     stored.playerId = null;
     saveStored();
-    window.location.href = '/buzzers/';
+    window.location.replace('/buzzers/');
   });
 
   // Space / Enter also buzzes (helpful on a laptop acting as a player).
