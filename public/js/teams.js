@@ -83,10 +83,10 @@
     Sound.ting();
   });
 
-  renameBtn.addEventListener('click', () => {
-    const names = prompt(
+  renameBtn.addEventListener('click', async () => {
+    const names = await modalPrompt(
       'Comma-separated team names (leave blank to reset to "Team 1", "Team 2", …)',
-      teamNames.join(', ')
+      { title: 'Rename teams', defaultValue: teamNames.join(', '), okText: 'Rename', allowEmpty: true }
     );
     if (names === null) return;
     teamNames = names.split(',').map((s) => s.trim()).filter(Boolean);

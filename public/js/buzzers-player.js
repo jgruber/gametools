@@ -160,8 +160,8 @@
         + tPill
         + `<span class="me-status">${escapeHtml(status)}</span>`;
       const $ren = $('renameBtn');
-      if ($ren) $ren.addEventListener('click', () => {
-        const newName = window.prompt('New name:', me.name || '');
+      if ($ren) $ren.addEventListener('click', async () => {
+        const newName = await modalPrompt('New name:', { title: 'Rename', defaultValue: me.name || '', okText: 'Rename' });
         const n = (newName || '').trim().slice(0, 24);
         if (!n || n === me.name) return;
         socket.emit('player:join', { name: n, color: me.color, playerId: stored.playerId }, (ack) => {

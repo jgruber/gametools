@@ -70,7 +70,7 @@
 
     if (!exists) {
       if (!pass) {
-        alert(`Room "${room}" doesn't exist yet. Enter a passphrase to create it.`);
+        await modalAlert(`Room "${room}" doesn't exist yet. Enter a passphrase to create it.`, { title: 'Passphrase required' });
         $passphraseInput.focus();
         return;
       }
@@ -82,11 +82,11 @@
         });
         const j = await r.json();
         if (!j.ok) {
-          alert(`Could not create room: ${j.error || 'unknown error'}`);
+          modalAlert(`Could not create room: ${j.error || 'unknown error'}`, { title: 'Create failed' });
           return;
         }
       } catch (err) {
-        alert(`Could not create room: ${err.message}`);
+        modalAlert(`Could not create room: ${err.message}`, { title: 'Create failed' });
         return;
       }
     }

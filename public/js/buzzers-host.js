@@ -77,12 +77,12 @@
         return;
       }
       if (err === 'room_not_found') {
-        alert('Room "' + code + '" does not exist. Create it from the picker.');
-        window.location.replace('/buzzers/');
+        modalAlert('Room "' + code + '" does not exist. Create it from the picker.', { title: 'Room missing' })
+          .then(() => window.location.replace('/buzzers/'));
         return;
       }
-      alert('Could not join: ' + (err || 'unknown'));
-      window.location.replace('/buzzers/');
+      modalAlert('Could not join: ' + (err || 'unknown'), { title: 'Join failed' })
+        .then(() => window.location.replace('/buzzers/'));
       return;
     }
     renderState(ack.state);
@@ -90,8 +90,8 @@
 
   socket.on('state', renderState);
   socket.on('buzz', () => { try { Sound.ensure(); Sound.buzz(); } catch (_) {} });
-  socket.on('room_deleted', () => {
-    alert('Room was deleted.');
+  socket.on('room_deleted', async () => {
+    await modalAlert('Room was deleted.', { title: 'Room deleted' });
     window.location.replace('/buzzers/');
   });
 
@@ -242,8 +242,10 @@
     const saved = localStorage.getItem(LAN_MODE_KEY);
     if (saved) socket.emit('host:setLanPeerMode', { mode: saved });
   } catch (_) {}
-  $('clearRosterBtn').addEventListener('click', () => {
-    if (confirm('Remove all players from the roster?')) socket.emit('host:clearRoster');
+  $('clearRosterBtn').addEventListener('click', async () => {
+    const ok = await modalConfirm('Remove all players from the roster?',
+      { title: 'Clear roster', okText: 'Clear', danger: true });
+    if (ok) socket.emit('host:clearRoster');
   });
   $('setPassBtn').addEventListener('click', () => {
     const v = $('newPass').value.trim();
@@ -271,7 +273,9 @@
   const deleteBtn = $('deleteRoomBtn');
   const exitBtn = $('exitBtn');
   if (deleteBtn) deleteBtn.addEventListener('click', async () => {
-    if (!confirm(`Delete room "${code}"? Everyone will be disconnected.`)) return;
+    const ok = await modalConfirm(`Delete room "${code}"? Everyone will be disconnected.`,
+      { title: 'Delete room', okText: 'Delete', danger: true });
+    if (!ok) return;
     let pass = '';
     try { pass = localStorage.getItem(PASS_KEY) || ''; } catch (_) {}
     try {
