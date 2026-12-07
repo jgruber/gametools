@@ -68,7 +68,9 @@ select {
   padding-right: 32px;
   cursor: pointer;
 }
-input[type=checkbox], input[type=radio] {
+input[type=checkbox], input[type=radio],
+.controls input[type=checkbox], .controls input[type=radio],
+.checkbox input[type=checkbox], .checkbox input[type=radio] {
   appearance: none; -webkit-appearance: none;
   width: 20px; height: 20px;
   background: var(--panel-solid);
@@ -152,7 +154,8 @@ main.page > h1 { margin-bottom: 20px; }
   font-size: 0.85rem;
   color: var(--dim);
 }
-.controls label input, .controls label select { width: 110px; }
+.controls label input:not([type=checkbox]):not([type=radio]),
+.controls label select { width: 110px; }
 
 /* A standalone label sitting above a textarea or large input. */
 label.field {
