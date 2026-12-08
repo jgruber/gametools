@@ -50,6 +50,13 @@
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); submit(); }
     });
+
+    function leave() { window.location.href = '/buzzers/'; }
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) leave(); });
+    document.addEventListener('keydown', function onKey(e) {
+      if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
+      if (e.key === 'Escape') { e.preventDefault(); leave(); }
+    });
   }
 
   function escapeHtml(s) {
